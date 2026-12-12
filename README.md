@@ -75,6 +75,29 @@ The whole API → ATT&CK lookup table lives in [`mitre_mapping.json`](./mitre_ma
   "tactic": "Execution"
 }
 ```
+# ByteAutopsy
+
+![Tests](https://github.com/AbbasAIWorks/byteautopsy/actions/workflows/tests.yml/badge.svg)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)
+
+Automated static analysis and SOC triage report generator for Windows Portable Executable (`.exe` / `.dll`) files.
+
+## Features
+- **Zero-Execution Static Triage:** Computes MD5, SHA1, and SHA256 hashes without loading or executing target binaries.
+- **PE Header & Section Analysis:** Inspects machine type, compile timestamp, entry point, section entropy (flagging likely packed/encrypted sections at `>= 7.2`), and suspicious `WRITABLE + EXECUTABLE` (RWX) sections.
+- **MITRE ATT&CK API Mapping:** Maps suspicious imported Win32 APIs to ATT&CK techniques and tactics, counts ordinal-only imports, and warns if `mitre_mapping.json` is missing.
+- **IOC Extraction:** Extracts IPv4 addresses, URLs, domains, emails, Windows registry paths, and file paths from printable strings.
+- **Collision-Safe Output:** Prevents Markdown or JSON reports from overwriting the target binary or each other (including relative paths, symlinks, and hard links).
+- **Explainable Heuristic Verdict:** Produces a transparent additive score (`Likely Benign`, `Suspicious`, or `Likely Malicious`) with human-readable reasoning in both Markdown and JSON formats.
+
+## Installation
+Requires **Python 3.10+**.
+
+```bash
+git clone [https://github.com/AbbasAIWorks/byteautopsy.git](https://github.com/AbbasAIWorks/byteautopsy.git)
+cd byteautopsy
+pip install -r requirements.txt
 
 PRs that expand coverage (more APIs, more techniques) are very welcome — this is the part of the project most worth growing.
 
