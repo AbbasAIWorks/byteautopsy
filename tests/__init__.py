@@ -1,2 +1,1 @@
-__init__.py
-# Test package
+﻿# ByteAutopsy test suite
