@@ -213,6 +213,36 @@ def compute_verdict(pe_info, ioc_count):
     return verdict, score, reasons
 
 
+# --------------------------- Output safety --------------------------------
+
+
+def resolve_path(path: str) -> str:
+    """Absolute path with symlinks and '..' resolved (case-folded on Windows)."""
+    return os.path.normcase(os.path.realpath(path))
+
+
+def paths_collide(first: str, second: str) -> bool:
+    """True if both paths refer to the same file."""
+    if resolve_path(first) == resolve_path(second):
+        return True
+    # Catches hard links and case-insensitive filesystems for existing files.
+    if os.path.exists(first) and os.path.exists(second):
+        return os.path.samefile(first, second)
+    return False
+
+
+def check_output_collisions(input_path: str, md_path: str, json_path=None):
+    """Return an error message if any two of the paths collide, otherwise None."""
+    if paths_collide(md_path, input_path):
+        return f"Markdown output path would overwrite the input file: {resolve_path(md_path)}"
+    if json_path:
+        if paths_collide(json_path, input_path):
+            return f"JSON output path would overwrite the input file: {resolve_path(json_path)}"
+        if paths_collide(json_path, md_path):
+            return f"Markdown and JSON output paths are the same file: {resolve_path(json_path)}"
+    return None
+
+
 # ------------------------- Report generation -------------------------------
 
 
@@ -288,6 +318,13 @@ def main():
         print(f"[!] File not found: {args.file}")
         sys.exit(1)
 
+    out_path = args.out or (os.path.splitext(args.file)[0] + "_report.md")
+    collision = check_output_collisions(args.file, out_path, args.json)
+    if collision:
+        print(f"[!] {collision}", file=sys.stderr)
+        print("[!] No files were written. Choose different output paths.", file=sys.stderr)
+        sys.exit(1)
+
     print(f"[*] Analyzing {args.file} ...")
     with open(args.file, "rb") as f:
         data = f.read()
@@ -308,7 +345,6 @@ def main():
     verdict, score, reasons = compute_verdict(pe_info, ioc_count)
     report = build_markdown_report(args.file, hashes, pe_info, iocs, verdict, score, reasons)
 
-    out_path = args.out or (os.path.splitext(args.file)[0] + "_report.md")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(report)
     print(f"[+] Markdown report written to: {out_path}")
