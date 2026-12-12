@@ -101,10 +101,15 @@ def extract_iocs(strings_list):
     return {k: sorted(v) for k, v in found.items() if v}
 
 
-def load_mitre_mapping():
-    if not os.path.exists(MAPPING_PATH):
+def load_mitre_mapping(mapping_path: str = MAPPING_PATH) -> dict:
+    if not os.path.exists(mapping_path):
+        print(
+            f"[!] Warning: MITRE mapping file not found at {mapping_path}; "
+            "API technique mapping disabled.",
+            file=sys.stderr,
+        )
         return {}
-    with open(MAPPING_PATH, "r", encoding="utf-8") as f:
+    with open(mapping_path, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -163,6 +168,9 @@ def analyze_pe(path: str, mapping: dict):
                         info["flagged_imports"].append(
                             {"api": fname, "dll": dll, **mapping[fname]}
                         )
+                elif imp.ordinal is not None:
+                    funcs.append(f"ordinal_{imp.ordinal}")
+                    import_count += 1
             info["imports"].append({"dll": dll, "functions": funcs})
 
     info["import_count"] = import_count
